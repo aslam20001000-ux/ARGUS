@@ -1,0 +1,33 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "ARGUS (Chrome)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "deviceId": "chrome"
+    },
+    {
+      "name": "ARGUS (Edge)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "deviceId": "edge"
+    },
+    {
+      "name": "ARGUS (Windows - needs Visual Studio C++)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "deviceId": "windows"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "ARGUS: 2 sessions (Chrome + Edge)",
+      "configurations": ["ARGUS (Chrome)", "ARGUS (Edge)"],
+      "stopAll": true
+    }
+  ]
+}
