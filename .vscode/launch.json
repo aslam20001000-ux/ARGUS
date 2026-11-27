@@ -5,6 +5,8 @@
       "name": "ARGUS (Chrome)",
       "request": "launch",
       "type": "dart",
+      "debugExternalPackageLibraries": false,
+      "debugSdkLibraries": false,
       "program": "lib/main.dart",
       "deviceId": "chrome"
     },
@@ -12,6 +14,8 @@
       "name": "ARGUS (Edge)",
       "request": "launch",
       "type": "dart",
+      "debugExternalPackageLibraries": false,
+      "debugSdkLibraries": false,
       "program": "lib/main.dart",
       "deviceId": "edge"
     },
@@ -19,6 +23,8 @@
       "name": "ARGUS (Windows - needs Visual Studio C++)",
       "request": "launch",
       "type": "dart",
+      "debugExternalPackageLibraries": false,
+      "debugSdkLibraries": false,
       "program": "lib/main.dart",
       "deviceId": "windows"
     }
