@@ -26,9 +26,18 @@ class AuthService {
   /// Domain added to usernames that are not already an email address.
   static const String emailDomain = 'argus.app';
 
-  /// Only Gmail addresses can sign in or sign up.
+  /// The first admin account. It is created by hand in the Firebase console
+  /// (sign-up only accepts Gmail, so nobody can claim it from the app) and is
+  /// the only non-Gmail address that may sign in.
+  static const String adminEmail = 'admin@argus.app';
+
+  /// Only Gmail addresses can sign up (and use Google sign-in).
   static bool isAllowedEmail(String email) =>
       RegExp(r'^[^@\s]+@gmail\.com$').hasMatch(email.trim().toLowerCase());
+
+  /// Addresses that may sign in with a password: Gmail, plus [adminEmail].
+  static bool canSignIn(String email) =>
+      isAllowedEmail(email) || email.trim().toLowerCase() == adminEmail;
 
   static String emailFor(String username) => username.trim().toLowerCase();
 
@@ -72,7 +81,7 @@ class AuthService {
 
   /// Signs in. Returns null on success, or the reason it failed.
   static Future<AuthError?> signIn(String username, String password) async {
-    if (!isAllowedEmail(username)) return AuthError.invalidEmail;
+    if (!canSignIn(username)) return AuthError.invalidEmail;
     try {
       await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: emailFor(username),
@@ -163,7 +172,7 @@ class AuthService {
 
   /// Sends a "reset your password" email. Returns null when it was sent.
   static Future<AuthError?> sendPasswordReset(String email) async {
-    if (!isAllowedEmail(email)) return AuthError.invalidEmail;
+    if (!canSignIn(email)) return AuthError.invalidEmail;
     try {
       await FirebaseAuth.instance.sendPasswordResetEmail(
         email: emailFor(email),

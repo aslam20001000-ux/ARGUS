@@ -1,6 +1,7 @@
 // Unit tests for the app's monitoring logic (no Firebase, no UI).
 
 import 'package:argus/core/alarm_service.dart';
+import 'package:argus/core/auth_service.dart';
 import 'package:argus/core/ews.dart';
 import 'package:argus/core/settings_store.dart';
 import 'package:argus/core/vitals_store.dart';
@@ -175,6 +176,21 @@ void main() {
       alarms.limits[AlarmParam.heartRate]!.enabled = false;
       store.update(const VitalsData(hr: 200));
       expect(alarms.levels[AlarmParam.heartRate], AlarmLevel.normal);
+    });
+  });
+
+  group('Allowed emails', () {
+    test('the admin account can sign in but not sign up', () {
+      expect(AuthService.canSignIn('admin@argus.app'), isTrue);
+      expect(AuthService.canSignIn(' Admin@Argus.app '), isTrue);
+      expect(AuthService.isAllowedEmail('admin@argus.app'), isFalse);
+    });
+
+    test('Gmail can sign in and sign up; other domains cannot', () {
+      expect(AuthService.canSignIn('sara@gmail.com'), isTrue);
+      expect(AuthService.isAllowedEmail('sara@gmail.com'), isTrue);
+      expect(AuthService.canSignIn('sara@argus.app'), isFalse);
+      expect(AuthService.canSignIn('sara@yahoo.com'), isFalse);
     });
   });
 }

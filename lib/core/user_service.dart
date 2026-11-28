@@ -24,8 +24,9 @@ class UserService {
   UserService._();
 
   /// This account is the first admin. (It cannot be created from the sign-up
-  /// screen, which only accepts @argus.com emails.)
-  static const String bootstrapAdminEmail = 'admin@argus.app';
+  /// screen, which only accepts @gmail.com emails; create it in the Firebase
+  /// console.)
+  static const String bootstrapAdminEmail = AuthService.adminEmail;
 
   static CollectionReference<Map<String, dynamic>> get _users =>
       FirebaseFirestore.instance.collection('users');
