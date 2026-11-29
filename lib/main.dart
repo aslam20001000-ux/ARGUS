@@ -14,7 +14,16 @@ import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    ).timeout(const Duration(seconds: 20));
+  } catch (e) {
+    // Without this, a failed or stuck start leaves a blank white screen.
+    debugPrint('ARGUS startup failed: $e');
+    runApp(_StartupErrorApp(error: e));
+    return;
+  }
 
   // Last theme / language used on this phone (for the login screen). Each
   // account's own settings and alarm limits are loaded when it signs in.
@@ -99,6 +108,33 @@ class _MyAppState extends State<MyApp> {
         ),
       ),
       home: SplashPage(signedIn: widget.signedIn),
+    );
+  }
+}
+
+/// Shown instead of a blank screen when Firebase cannot start.
+class _StartupErrorApp extends StatelessWidget {
+  final Object error;
+  const _StartupErrorApp({required this.error});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        backgroundColor: const Color(0xFF07101D),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              'ARGUS could not start.\n'
+              'Check the internet connection and try again.\n\n$error',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70, fontSize: 15),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
