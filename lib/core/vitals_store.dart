@@ -14,6 +14,9 @@ class VitalsData {
   final int? rr;
   final double? temp;
   final double? impedance;
+
+  /// Bladder volume in mL (sent by the Bluetooth firmware).
+  final double? bladderMl;
   final bool ecgLeadOff;
   final bool ecgIrregular;
 
@@ -23,6 +26,7 @@ class VitalsData {
     this.rr,
     this.temp,
     this.impedance,
+    this.bladderMl,
     this.ecgLeadOff = false,
     this.ecgIrregular = false,
   });
@@ -36,11 +40,19 @@ class VitalsData {
       spo2 != null ||
       rr != null ||
       temp != null ||
-      impedance != null;
+      impedance != null ||
+      bladderMl != null;
+
+  /// Volume shown as 100 % full (prototype value, adjust to the patient).
+  static const double bladderCapacityMl = 500;
 
   /// Prototype mapping only: higher impedance -> higher displayed filling.
   /// Replace with the real sensor calibration later.
   double? get bladderPercent {
+    final ml = bladderMl;
+    if (ml != null) {
+      return (ml / bladderCapacityMl * 100).clamp(0.0, 100.0).toDouble();
+    }
     final z = impedance;
     if (z == null) return null;
     const minImpedance = 40.0;

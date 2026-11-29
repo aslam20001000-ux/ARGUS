@@ -30,6 +30,9 @@ class SettingsStore extends ChangeNotifier {
   int devicePort = 81;
   bool deviceConnected = false;
 
+  /// Connect to the ESP32 over Bluetooth LE instead of Wi-Fi.
+  bool useBluetooth = false;
+
   static const List<double> waveformSpeeds = [12.5, 25, 50];
 
   void setSoundEnabled(bool value) {
@@ -91,6 +94,12 @@ class SettingsStore extends ChangeNotifier {
     save();
   }
 
+  void setUseBluetooth(bool value) {
+    useBluetooth = value;
+    notifyListeners();
+    save();
+  }
+
   // ----- Saving / loading -----
   //
   // Each account keeps its own settings ("u_<uid>_..."). A copy is also kept
@@ -120,9 +129,11 @@ class SettingsStore extends ChangeNotifier {
       if (uid.isEmpty) {
         deviceHost = '';
         devicePort = 81;
+        useBluetooth = false;
       } else {
         deviceHost = p.getString(k('host')) ?? '';
         devicePort = p.getInt(k('port')) ?? 81;
+        useBluetooth = p.getBool(k('ble')) ?? false;
       }
       darkMode.value = p.getBool(k('dark')) ?? darkMode.value;
       isArabic.value = p.getBool(k('arabic')) ?? isArabic.value;
@@ -151,6 +162,7 @@ class SettingsStore extends ChangeNotifier {
         if (id.isNotEmpty) {
           await p.setString(k('host'), deviceHost);
           await p.setInt(k('port'), devicePort);
+          await p.setBool(k('ble'), useBluetooth);
         }
         await p.setBool(k('dark'), darkMode.value);
         await p.setBool(k('arabic'), isArabic.value);

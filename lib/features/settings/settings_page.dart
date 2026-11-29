@@ -130,9 +130,19 @@ class SettingsPage extends StatelessWidget {
     );
     if (result != null) {
       settings.setDevice(result.host, result.port);
+      // Saving a Wi-Fi address switches the connection back to Wi-Fi.
+      settings.setUseBluetooth(false);
       // Empty address = demo data; otherwise connect to the ESP32 now.
       DeviceService.instance.start();
     }
+  }
+
+  /// Bluetooth on: scan for the ARGUS device and connect. Off: back to
+  /// Wi-Fi (if an address is saved) or the demo data.
+  void _toggleBluetooth() {
+    final settings = SettingsStore.instance;
+    settings.setUseBluetooth(!settings.useBluetooth);
+    DeviceService.instance.start();
   }
 
   void _openManageUsers(BuildContext context) {
@@ -255,7 +265,12 @@ class SettingsPage extends StatelessWidget {
           color: _green,
           title: 'Device',
           sub: 'ESP32 monitor connection',
-          children: [_DeviceRow(onTap: () => _openDevice(context))],
+          children: [
+            _DeviceRow(
+              onWifi: () => _openDevice(context),
+              onBluetooth: _toggleBluetooth,
+            ),
+          ],
         );
 
         final accountGroup = _Group(
@@ -959,29 +974,36 @@ class _SegmentRow<T> extends StatelessWidget {
   }
 }
 
-/// Live connection status of the ESP32 with a button to configure it.
+/// Live connection status of the ESP32 with buttons to connect over Wi-Fi
+/// or Bluetooth.
 class _DeviceRow extends StatelessWidget {
-  final VoidCallback onTap;
+  final VoidCallback onWifi;
+  final VoidCallback onBluetooth;
 
-  const _DeviceRow({required this.onTap});
+  const _DeviceRow({required this.onWifi, required this.onBluetooth});
 
   @override
   Widget build(BuildContext context) {
     final settings = SettingsStore.instance;
     final device = DeviceService.instance;
-    final configured = settings.deviceHost.isNotEmpty;
+    final ble = settings.useBluetooth;
+    final configured = ble || settings.deviceHost.isNotEmpty;
 
     final (Color color, String status, IconData icon) = switch (device.status) {
-      DeviceStatus.connected => (_green, 'Connected', Icons.wifi_rounded),
+      DeviceStatus.connected => (
+        _green,
+        'Connected',
+        ble ? Icons.bluetooth_connected_rounded : Icons.wifi_rounded,
+      ),
       DeviceStatus.connecting => (
         _amber,
-        'Connecting…',
-        Icons.wifi_find_rounded,
+        ble ? 'Searching for ARGUS…' : 'Connecting…',
+        ble ? Icons.bluetooth_searching_rounded : Icons.wifi_find_rounded,
       ),
       DeviceStatus.lost => (
         _red,
         'Connection lost – retrying',
-        Icons.wifi_off_rounded,
+        ble ? Icons.bluetooth_disabled_rounded : Icons.wifi_off_rounded,
       ),
       DeviceStatus.off => (
         AppColors.text.withValues(alpha: .5),
@@ -989,6 +1011,19 @@ class _DeviceRow extends StatelessWidget {
         Icons.science_outlined,
       ),
     };
+
+    final String detail;
+    if (ble) {
+      final reason =
+          device.status == DeviceStatus.lost && device.lastError.isNotEmpty
+          ? ' · ${device.lastError}'
+          : '';
+      detail = 'Bluetooth LE$reason';
+    } else if (settings.deviceHost.isNotEmpty) {
+      detail = 'Wi-Fi · ${settings.deviceHost}:${settings.devicePort}';
+    } else {
+      detail = 'No ESP32 connection set';
+    }
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
@@ -999,54 +1034,87 @@ class _DeviceRow extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: color.withValues(alpha: .35)),
         ),
-        child: Row(
+        child: Column(
           children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: .14),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: color, size: 21),
+            Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: .14),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: color, size: 21),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        status,
+                        style: TextStyle(
+                          color: color,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        detail,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.text.withValues(alpha: .54),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    status,
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: onWifi,
+                    icon: const Icon(Icons.wifi_rounded, size: 18),
+                    label: Text(
+                      !ble && settings.deviceHost.isNotEmpty
+                          ? 'Edit Wi-Fi'
+                          : 'Wi-Fi',
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _blue.withValues(alpha: .14),
+                      foregroundColor: _blue,
+                      visualDensity: VisualDensity.compact,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    configured
-                        ? '${settings.deviceHost}:${settings.devicePort}'
-                        : 'No ESP32 address set',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.text.withValues(alpha: .54),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: onBluetooth,
+                    icon: Icon(
+                      ble
+                          ? Icons.bluetooth_disabled_rounded
+                          : Icons.bluetooth_rounded,
+                      size: 18,
+                    ),
+                    label: Text(ble ? 'Disconnect' : 'Bluetooth'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: (ble ? _red : _violet).withValues(
+                        alpha: .14,
+                      ),
+                      foregroundColor: ble ? _red : _violet,
+                      visualDensity: VisualDensity.compact,
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            FilledButton.tonal(
-              onPressed: onTap,
-              style: FilledButton.styleFrom(
-                backgroundColor: _blue.withValues(alpha: .14),
-                foregroundColor: _blue,
-                visualDensity: VisualDensity.compact,
-              ),
-              child: Text(configured ? 'Edit' : 'Connect'),
+                ),
+              ],
             ),
           ],
         ),

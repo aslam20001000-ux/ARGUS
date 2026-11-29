@@ -135,6 +135,8 @@ class _BladderPageState extends State<BladderPage>
   Widget build(BuildContext context) {
     final reading = store.vitals.value.bladderPercent;
     final impedance = store.vitals.value.impedance;
+    // Bluetooth sends the volume in mL instead of the impedance.
+    final volumeMl = store.vitals.value.bladderMl;
     final limit = AlarmService.instance.limits[AlarmParam.bladder]!.high;
     final alarm =
         AlarmService.instance.levels[AlarmParam.bladder] != AlarmLevel.normal;
@@ -151,7 +153,7 @@ class _BladderPageState extends State<BladderPage>
           DateTime.now().subtract(const Duration(minutes: 15)),
         ),
       ))
-        ?s.data.impedance,
+        ?(volumeMl != null ? s.data.bladderMl : s.data.impedance),
     ];
     final rate = _fillRate(fill, const Duration(minutes: 15));
     final lastHour = fill.where(
@@ -199,9 +201,11 @@ class _BladderPageState extends State<BladderPage>
                     _Metric(
                       icon: Icons.sensors_rounded,
                       color: _cyan,
-                      label: 'Impedance',
-                      value: showDouble(impedance, 1),
-                      unit: 'Ω',
+                      label: volumeMl != null ? 'Volume' : 'Impedance',
+                      value: volumeMl != null
+                          ? showDouble(volumeMl, 0)
+                          : showDouble(impedance, 1),
+                      unit: volumeMl != null ? 'mL' : 'Ω',
                       spark: imp,
                     ),
                     _Metric(

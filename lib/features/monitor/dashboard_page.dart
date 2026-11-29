@@ -275,7 +275,13 @@ class DashboardPage extends StatelessWidget {
             );
           }
           return DeviceService.instance.connected
-              ? pill('Live device', Icons.wifi_rounded, okColor)
+              ? pill(
+                  'Live device',
+                  DeviceService.instance.usingBluetooth
+                      ? Icons.bluetooth_connected_rounded
+                      : Icons.wifi_rounded,
+                  okColor,
+                )
               : pill('Device lost', Icons.link_off_rounded, badColor);
         },
       ),

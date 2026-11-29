@@ -46,6 +46,7 @@ dependencies:
   # Keeps the screen on while monitoring on iOS (Android uses MonitorService).
   wakelock_plus: ^1.2.8
   cloud_firestore: ^7.2.0
+  flutter_blue_plus: ^2.3.0
 
 dev_dependencies:
   flutter_test:
