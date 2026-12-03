@@ -47,6 +47,9 @@ dependencies:
   wakelock_plus: ^1.2.8
   cloud_firestore: ^7.2.0
   flutter_blue_plus: ^2.3.0
+  tflite_flutter: ^0.12.1
+  # Where ECG recordings are saved (see lib/core/ai/ecg_recorder.dart).
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:
@@ -68,6 +71,9 @@ flutter:
 
   assets:
     - assets/sounds/
+    # ECG AI model: argus_ecg.tflite + model_config.json from
+    # ml/argus_ecg_training.ipynb (the app works without them).
+    - assets/models/
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

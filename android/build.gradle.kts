@@ -16,6 +16,15 @@ subprojects {
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
 subprojects {
+    // tflite_flutter compiles its Java for JVM 11 but leaves Kotlin on the
+    // JDK default (21), which Gradle rejects. Make its Kotlin match.
+    if (project.name == "tflite_flutter") {
+        tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+            compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+        }
+    }
+}
+subprojects {
     project.evaluationDependsOn(":app")
 }
 

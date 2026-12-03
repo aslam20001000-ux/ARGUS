@@ -1,0 +1,77 @@
+{
+  "format": 1,
+  "task": "ecg_rhythm_classification",
+  "model_file": "argus_ecg.tflite",
+  "labels": [
+    "Normal",
+    "AF",
+    "Other",
+    "Noisy"
+  ],
+  "sample_rate_hz": 250,
+  "window_seconds": 8,
+  "window_samples": 2000,
+  "input_shape": [
+    1,
+    2000,
+    1
+  ],
+  "preprocessing": {
+    "steps": [
+      "resample_linear",
+      "last_window",
+      "remove_mean",
+      "sosfilt",
+      "zscore",
+      "clip"
+    ],
+    "band_hz": [
+      0.5,
+      40.0
+    ],
+    "filter_order": 2,
+    "filter_sos": [
+      [
+        0.14244424540751732,
+        0.28488849081503465,
+        0.14244424540751732,
+        1.0,
+        -0.6856000535320615,
+        0.2606960322734963
+      ],
+      [
+        1.0,
+        -2.0,
+        1.0,
+        1.0,
+        -1.9822347503854436,
+        0.9823948462782601
+      ]
+    ],
+    "zscore_eps": 1e-06,
+    "clip": 10.0
+  },
+  "run_every_seconds": 4,
+  "min_confidence": 0.6,
+  "dataset": "PhysioNet/CinC Challenge 2017 (REFERENCE-v3), single lead, 300 Hz resampled to 250 Hz",
+  "metrics": {
+    "test_recordings": 1280,
+    "test_windows": 4373,
+    "window_accuracy": 0.7347358792590899,
+    "window_f1": {
+      "Normal": 0.827,
+      "AF": 0.665,
+      "Other": 0.603,
+      "Noisy": 0.462
+    },
+    "recording_f1": {
+      "Normal": 0.856,
+      "AF": 0.717,
+      "Other": 0.638,
+      "Noisy": 0.535
+    },
+    "challenge_score": 0.737
+  },
+  "trained_at": "2026-12-03T17:18:53+00:00",
+  "quick_test": false
+}

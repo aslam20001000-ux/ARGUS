@@ -14,8 +14,12 @@ class EcgBuffer extends ChangeNotifier {
   List<double> get samples => _samples;
   bool get hasData => _samples.length > 50;
 
+  /// Called with every new chunk of raw samples (used by the ECG recorder).
+  void Function(List<num> values, int fs)? onSamples;
+
   void add(List<num> values, {int? sampleRate}) {
     if (sampleRate != null && sampleRate > 0) fs = sampleRate;
+    onSamples?.call(values, fs);
     for (final v in values) {
       _samples.add(v.toDouble());
     }

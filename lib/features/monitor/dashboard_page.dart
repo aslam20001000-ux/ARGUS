@@ -12,6 +12,7 @@ import '../../core/widgets/vital_card.dart';
 import '../../core/widgets/waveform_card.dart';
 import '../bladder/bladder_page.dart';
 import '../profile/patient_profile_page.dart';
+import 'ecg_ai_card.dart';
 import 'ews_card.dart';
 import 'vital_detail_sheet.dart';
 
@@ -205,6 +206,8 @@ class DashboardPage extends StatelessWidget {
                       const SizedBox(height: 14),
                       ews,
                     ],
+                    const SizedBox(height: 14),
+                    const EcgAiCard(),
                     const SizedBox(height: 14),
                     tiles,
                   ],

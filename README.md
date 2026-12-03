@@ -14,6 +14,7 @@ Without a device configured, the app runs on built-in demo data, so every screen
 - **Patient profile:** identity, body metrics with BMI, medical record and care team.
 - **Accounts:** Firebase email sign-in. Settings and alarm limits are saved per account.
 - **Display:** light and dark themes, English and Arabic (RTL). Layouts adapt to phone, tablet and desktop.
+- **ECG rhythm AI:** an on-device TensorFlow Lite model classifies the last 8 s of ECG every 4 s as Normal, possible AF, Other rhythm or Noisy (decision support only, never an alarm). A **Record** button saves 30 s of raw ECG to test the model on real ARGUS signals. See [ECG AI model](#ecg-ai-model).
 - **Background monitoring:** on Android, a foreground service keeps alarms running with the screen off. On iOS, the screen is kept awake instead.
 
 ## Getting started
@@ -44,6 +45,15 @@ The app connects to `ws://<ip>:<port>` and expects JSON text messages:
 ```
 
 If no message arrives for 5 seconds, the connection counts as lost. The app then raises the device alarm, clears the stale readings, and retries every 3 seconds. Clearing the address in Settings switches back to demo data.
+
+## ECG AI model
+
+- **Training:** [ml/argus_ecg_training.ipynb](ml/argus_ecg_training.ipynb) (Colab or local). It downloads the PhysioNet/CinC 2017 single-lead dataset, trains a small 1-D CNN and writes `argus_ecg.tflite`, `model_config.json` and a preprocessing test vector.
+- **Install:** copy the first two to `assets/models/` and the test vector to `test/fixtures/`.
+- **Current model:** challenge score 0.737 on 1,280 unseen recordings (F1: Normal 0.86, AF 0.72, Other 0.64, Noisy 0.53).
+- **Preprocessing contract:** `lib/core/ai/ecg_preprocessing.dart` must match the notebook's preprocessing cell exactly. `test/ecg_preprocessing_test.dart` checks it.
+- **Real recordings:** files saved by the Record button (`argus_recordings/` on the phone) can be checked with section 9 of the notebook.
+- Runs on Android and iOS. On the web the card says it is not available.
 
 ## Project layout
 
