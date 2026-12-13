@@ -6,6 +6,7 @@ import '../../core/app_state.dart';
 import '../../core/auth_service.dart';
 import '../../core/device_service.dart';
 import '../../core/ews.dart';
+import '../../core/gcs.dart';
 import '../../core/page_route.dart';
 import '../../core/responsive.dart';
 import '../../core/settings_store.dart';
@@ -13,6 +14,7 @@ import '../../core/vitals_store.dart';
 import '../../core/widgets/sparkline.dart';
 import '../../core/widgets/ui.dart';
 import '../bladder/bladder_page.dart';
+import '../gcs/gcs_page.dart';
 import '../monitor/monitor_home.dart';
 import '../profile/patient_profile_page.dart';
 import 'app_drawer.dart';
@@ -289,13 +291,14 @@ class _PatientHero extends StatelessWidget {
         store.vitals,
         AlarmService.instance,
         SettingsStore.instance,
+        GcsStore.instance,
       ]),
       builder: (context, _) {
         final v = store.vitals.value;
         final alarms = AlarmService.instance;
         final settings = SettingsStore.instance;
         final active = alarms.activeCount;
-        final ews = Ews.compute(v);
+        final ews = Ews.compute(v, gcs: GcsStore.instance.latest);
         final p = patientProfile;
         final name = p.name.trim().isEmpty
             ? AuthService.accountName
@@ -677,7 +680,7 @@ class _EwsBar extends StatelessWidget {
               tr('High risk', 'خطر مرتفع'),
             ),
           };
-    final fraction = ews.noData ? 0.0 : ews.score / EwsResult.maxScore;
+    final fraction = ews.noData ? 0.0 : ews.score / ews.maxScore;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
@@ -705,7 +708,7 @@ class _EwsBar extends StatelessWidget {
                     Text(
                       ews.noData
                           ? risk
-                          : '${ews.score}/${EwsResult.maxScore}  •  $risk',
+                          : '${ews.score}/${ews.maxScore}  •  $risk',
                       style: TextStyle(
                         color: color,
                         fontSize: 12,
@@ -770,7 +773,11 @@ class _Modules extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = VitalsStore.instance;
     return ListenableBuilder(
-      listenable: Listenable.merge([store.vitals, AlarmService.instance]),
+      listenable: Listenable.merge([
+        store.vitals,
+        AlarmService.instance,
+        GcsStore.instance,
+      ]),
       builder: (context, _) {
         final v = store.vitals.value;
         final bladder = v.bladderPercent;
@@ -784,6 +791,13 @@ class _Modules extends StatelessWidget {
             ? _amber
             : _green;
         final p = patientProfile;
+        final gcs = GcsStore.instance.latest;
+        final gcsStale = gcs == null || gcs.isStaleAt(DateTime.now());
+        final gcsColor = gcs == null
+            ? AppColors.text.withValues(alpha: .4)
+            : gcsStale
+            ? _amber
+            : gcsSeverityColor(gcs.severity);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -820,6 +834,26 @@ class _Modules extends StatelessWidget {
               progress: bladder == null ? null : bladder / 100,
               progressColor: bladderColor,
               onTap: () => _open(context, const BladderPage()),
+            ),
+            const SizedBox(height: 12),
+            _ModuleCard(
+              icon: Icons.psychology_alt_rounded,
+              color: _violet,
+              title: tr('Glasgow Coma Scale', 'مقياس جلاسكو للغيبوبة'),
+              subtitle: gcs == null
+                  ? tr('Not assessed yet', 'لم يتم التقييم بعد')
+                  : gcsStale
+                  ? tr(
+                      '${gcs.breakdown} • reassess (${gcsTimeAgo(gcs.time)})',
+                      '${gcs.breakdown} • أعد التقييم (${gcsTimeAgo(gcs.time)})',
+                    )
+                  : '${gcs.breakdown}  •  ${gcsTimeAgo(gcs.time)}',
+              trailing: _MiniStat(
+                value: gcs == null ? '--' : '${gcs.total}',
+                label: '/ 15',
+                color: gcsColor,
+              ),
+              onTap: () => _open(context, const GcsPage()),
             ),
             const SizedBox(height: 12),
             _ModuleCard(

@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_colors.dart';
 import '../../core/ews.dart';
+import '../../core/gcs.dart';
+import '../../core/page_route.dart';
 import '../../core/vitals_store.dart';
+import '../gcs/gcs_page.dart';
 
 Color get _green => AppColors.green;
 Color get _amber => AppColors.amber;
@@ -16,8 +19,13 @@ class EwsCard extends StatelessWidget {
   const EwsCard({super.key, required this.vitals});
 
   @override
-  Widget build(BuildContext context) {
-    final r = Ews.compute(vitals);
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: GcsStore.instance,
+    builder: (context, _) => _build(context),
+  );
+
+  Widget _build(BuildContext context) {
+    final r = Ews.compute(vitals, gcs: GcsStore.instance.latest);
     final color = r.noData
         ? AppColors.text.withValues(alpha: .4)
         : switch (r.risk) {
@@ -49,10 +57,7 @@ class EwsCard extends StatelessWidget {
               children: [
                 Positioned.fill(
                   child: TweenAnimationBuilder<double>(
-                    tween: Tween<double>(
-                      begin: 0,
-                      end: r.score / EwsResult.maxScore,
-                    ),
+                    tween: Tween<double>(begin: 0, end: r.score / r.maxScore),
                     duration: const Duration(milliseconds: 600),
                     curve: Curves.easeOutCubic,
                     builder: (context, value, _) => CustomPaint(
@@ -77,7 +82,7 @@ class EwsCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '/ ${EwsResult.maxScore}',
+                      '/ ${r.maxScore}',
                       style: TextStyle(
                         fontSize: 11,
                         color: AppColors.text.withValues(alpha: .45),
@@ -140,9 +145,14 @@ class EwsCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
+                _GcsLink(gcs: r.gcs),
+                const SizedBox(height: 4),
                 Text(
-                  'Estimate from 4 readings. Not a clinical decision.',
+                  r.gcs == null
+                      ? 'Estimate from 4 readings. Not a clinical decision.'
+                      : 'Estimate from 4 readings + GCS. '
+                            'Not a clinical decision.',
                   style: TextStyle(
                     fontSize: 9.5,
                     color: AppColors.text.withValues(alpha: .35),
@@ -162,6 +172,47 @@ class EwsCard extends StatelessWidget {
     2 => AppColors.orange,
     _ => _red,
   };
+}
+
+/// "Assess GCS" when no recent assessment is used, otherwise the GCS in use.
+/// Opens the GCS page.
+class _GcsLink extends StatelessWidget {
+  final Gcs? gcs;
+  const _GcsLink({required this.gcs});
+
+  @override
+  Widget build(BuildContext context) {
+    final g = gcs;
+    final color = g == null ? AppColors.blue : gcsSeverityColor(g.severity);
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => Navigator.push(context, appRoute<void>(const GcsPage())),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.psychology_alt_rounded, size: 15, color: color),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                g == null
+                    ? 'Assess consciousness (GCS)'
+                    : 'GCS ${g.total} (${g.breakdown}) • ${gcsTimeAgo(g.time)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _RingPainter extends CustomPainter {

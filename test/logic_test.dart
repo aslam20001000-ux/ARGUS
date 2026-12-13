@@ -3,6 +3,7 @@
 import 'package:argus/core/alarm_service.dart';
 import 'package:argus/core/auth_service.dart';
 import 'package:argus/core/ews.dart';
+import 'package:argus/core/gcs.dart';
 import 'package:argus/core/settings_store.dart';
 import 'package:argus/core/vitals_store.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -67,6 +68,66 @@ void main() {
       final r = Ews.compute(const VitalsData(hr: 75, spo2: 98));
       expect(r.missing, 2);
       expect(r.label, 'LOW RISK • PARTIAL');
+    });
+
+    const normal = VitalsData(hr: 75, spo2: 98, rr: 16, temp: 36.8);
+    final now = DateTime(2026, 1, 1, 12);
+    Gcs gcs(int e, int v, int m, {Duration ago = Duration.zero}) =>
+        Gcs(eye: e, verbal: v, motor: m, time: now.subtract(ago));
+
+    test('without a GCS the score is out of 12', () {
+      final r = Ews.compute(normal, now: now);
+      expect(r.maxScore, 12);
+      expect(r.gcs, isNull);
+    });
+
+    test('GCS 15 adds no points and makes the score out of 15', () {
+      final r = Ews.compute(normal, gcs: gcs(4, 5, 6), now: now);
+      expect(r.maxScore, 15);
+      expect(r.score, 0);
+      expect(r.risk, EwsRisk.low);
+    });
+
+    test('GCS below 15 adds 3 points and is never low risk', () {
+      final r = Ews.compute(normal, gcs: gcs(4, 4, 6), now: now);
+      expect(r.score, 3);
+      expect(r.risk, EwsRisk.medium);
+    });
+
+    test('a GCS older than 4 hours is not used', () {
+      final r = Ews.compute(
+        normal,
+        gcs: gcs(1, 1, 1, ago: const Duration(hours: 5)),
+        now: now,
+      );
+      expect(r.gcs, isNull);
+      expect(r.score, 0);
+      expect(r.maxScore, 12);
+    });
+  });
+
+  group('Glasgow Coma Scale', () {
+    Gcs g(int e, int v, int m) =>
+        Gcs(eye: e, verbal: v, motor: m, time: DateTime(2026));
+
+    test('total and severity bands', () {
+      expect(g(4, 5, 6).total, 15);
+      expect(g(4, 5, 6).alert, isTrue);
+      expect(g(4, 4, 5).severity, GcsSeverity.mild); // 13
+      expect(g(3, 3, 6).severity, GcsSeverity.moderate); // 12
+      expect(g(2, 2, 5).severity, GcsSeverity.moderate); // 9
+      expect(g(2, 2, 4).severity, GcsSeverity.severe); // 8
+      expect(g(1, 1, 1).total, 3);
+      expect(g(3, 4, 5).breakdown, 'E3 V4 M5');
+    });
+
+    test('saved data round-trips and bad data is rejected', () {
+      final a = g(3, 4, 5);
+      final b = Gcs.fromJson(a.toJson())!;
+      expect(b.breakdown, a.breakdown);
+      expect(b.time, a.time);
+      expect(Gcs.fromJson({'e': 5, 'v': 4, 'm': 5, 't': 0}), isNull);
+      expect(Gcs.fromJson('nonsense'), isNull);
     });
   });
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/alarm_service.dart';
 import '../../core/background_monitor.dart';
 import '../../core/device_service.dart';
+import '../../core/gcs.dart';
 import '../../core/app_state.dart';
 import '../../core/auth_service.dart';
 import '../../core/vitals_store.dart';
@@ -48,6 +49,7 @@ Future<void> confirmLogout(BuildContext context) async {
   AlarmService.instance.stopMonitoring(); // also clears the alarm log
   AlarmService.instance.resetLimits();
   VitalsStore.instance.stop();
+  GcsStore.instance.clear();
   await BackgroundMonitor.stop();
   await AuthService.signOut();
   if (!context.mounted) return;

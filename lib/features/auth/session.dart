@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/alarm_service.dart';
 import '../../core/background_monitor.dart';
 import '../../core/device_service.dart';
+import '../../core/gcs.dart';
 import '../../core/app_state.dart';
 import '../../core/auth_service.dart';
 import '../../core/page_route.dart';
@@ -20,6 +21,7 @@ import '../home/feature_selection_page.dart';
 /// saved under their account.
 Future<void> startSession() async {
   await ProfileStorage.load();
+  await GcsStore.instance.load();
   await SettingsStore.instance.load(uid: AuthService.uid);
   await AlarmService.instance.loadLimits();
 

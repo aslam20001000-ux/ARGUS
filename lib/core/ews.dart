@@ -1,3 +1,4 @@
+import 'gcs.dart';
 import 'vitals_store.dart';
 
 enum EwsRisk { low, medium, high }
@@ -15,14 +16,27 @@ class EwsResult {
   final EwsRisk risk;
   final List<EwsPart> parts;
 
-  /// How many of the 4 readings were missing (not scored).
+  /// How many of the 4 sensor readings were missing (not scored).
   final int missing;
-  const EwsResult(this.score, this.risk, this.parts, {this.missing = 0});
 
-  static const int maxScore = 12;
+  /// The GCS assessment used for consciousness, or null when there is none
+  /// (or it is too old).
+  final Gcs? gcs;
 
-  /// True when none of the readings is available.
-  bool get noData => missing == parts.length;
+  const EwsResult(
+    this.score,
+    this.risk,
+    this.parts, {
+    this.missing = 0,
+    this.gcs,
+  });
+
+  /// 3 points per scored item: 12 from the 4 sensor readings, 15 when a
+  /// recent GCS is included.
+  int get maxScore => parts.length * 3;
+
+  /// True when none of the sensor readings is available.
+  bool get noData => missing == 4;
 
   String get label {
     if (noData) return 'NO DATA';
@@ -38,8 +52,11 @@ class EwsResult {
 
 /// A simplified "Early Warning Score" in the style of NEWS2.
 ///
-/// It only uses the 4 readings this device measures (heart rate, breathing
-/// rate, SpO₂, temperature), so the maximum is 12 instead of 20. A missing
+/// It uses the 4 readings this device measures (heart rate, breathing rate,
+/// SpO₂, temperature) and, when a recent one exists, the nurse's Glasgow Coma
+/// Scale for consciousness (GCS 15 = alert = 0 points, below 15 = 3 points,
+/// as for "new confusion / V / P / U" in NEWS2). The maximum is therefore 12
+/// or 15 instead of 20 (no blood pressure or oxygen-therapy item). A missing
 /// reading is not scored (it is never counted as 0). It is a visual aid, not
 /// a clinical decision tool.
 class Ews {
@@ -85,7 +102,11 @@ class Ews {
       ? 2
       : 3;
 
-  static EwsResult compute(VitalsData v) {
+  static int consciousnessPoints(Gcs gcs) => gcs.alert ? 0 : 3;
+
+  /// [gcs] is ignored when it is older than [Gcs.validFor] at [now].
+  static EwsResult compute(VitalsData v, {Gcs? gcs, DateTime? now}) {
+    final g = gcs != null && !gcs.isStaleAt(now ?? DateTime.now()) ? gcs : null;
     final hr = v.hr;
     final sp = v.spo2;
     final rr = v.rr;
@@ -104,6 +125,7 @@ class Ews {
         t == null ? '--' : t.toStringAsFixed(1),
         t == null ? 0 : _tempPoints(t),
       ),
+      if (g != null) EwsPart('GCS', '${g.total}', consciousnessPoints(g)),
     ];
     final missing = [hr, sp, rr, t].where((x) => x == null).length;
     final score = parts.fold<int>(0, (sum, p) => sum + p.points);
@@ -117,6 +139,6 @@ class Ews {
     if (risk == EwsRisk.low && parts.any((p) => p.points == 3)) {
       risk = EwsRisk.medium;
     }
-    return EwsResult(score, risk, parts, missing: missing);
+    return EwsResult(score, risk, parts, missing: missing, gcs: g);
   }
 }

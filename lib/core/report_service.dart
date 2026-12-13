@@ -5,11 +5,13 @@ import 'package:printing/printing.dart';
 import 'alarm_service.dart';
 import 'app_state.dart';
 import 'auth_service.dart';
+import 'ews.dart';
+import 'gcs.dart';
 import 'settings_store.dart';
 import 'vitals_store.dart';
 
-/// Builds a PDF report (patient data, current readings, statistics and the
-/// alarm log) and opens the share / print sheet.
+/// Builds a PDF report (patient data, current readings, early warning score,
+/// GCS assessments, statistics and the alarm log) and opens the share / print sheet.
 class ReportService {
   ReportService._();
 
@@ -30,6 +32,13 @@ class ReportService {
     final events = [
       for (final e in alarms.history)
         if (!e.time.isBefore(from)) e,
+    ];
+    final latestGcs = GcsStore.instance.latest;
+    final ews = Ews.compute(current, gcs: latestGcs, now: now);
+    // Assessments in the period; the latest one is always shown even if older.
+    final gcsRows = [
+      for (final g in GcsStore.instance.history)
+        if (!g.time.isBefore(from) || identical(g, latestGcs)) g,
     ];
 
     // Fonts are downloaded the first time (needs internet). Without them the
@@ -64,6 +73,14 @@ class ReportService {
       cellAlignment: pw.Alignment.centerLeft,
       cellPadding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 3),
     );
+
+    String gcsSeverity(Gcs g) => g.alert
+        ? 'Fully alert'
+        : switch (g.severity) {
+            GcsSeverity.mild => 'Mild',
+            GcsSeverity.moderate => 'Moderate',
+            GcsSeverity.severe => 'Severe',
+          };
 
     String temp(double? c) =>
         showDouble(c == null ? null : settings.toDisplayTemp(c), 1);
@@ -184,6 +201,63 @@ class ReportService {
               ],
             ],
           ),
+          heading('Early warning score'),
+          table(
+            ['Score', 'Risk', 'Items (points)'],
+            [
+              [
+                ews.noData ? '-' : '${ews.score} / ${ews.maxScore}',
+                ews.label,
+                [
+                  for (final part in ews.parts)
+                    part.valueText == '--'
+                        ? '${part.label} --'
+                        : '${part.label} ${part.valueText} (+${part.points})',
+                ].join(',  '),
+              ],
+            ],
+          ),
+          pw.SizedBox(height: 3),
+          pw.Text(
+            ews.gcs == null
+                ? 'Simplified NEWS2-style score from 4 sensor readings; '
+                      'no GCS from the last ${Gcs.validFor.inHours} h. '
+                      'Not a clinical decision tool.'
+                : 'Simplified NEWS2-style score from 4 sensor readings + GCS '
+                      '(15 = 0 points, below 15 = 3 points). '
+                      'Not a clinical decision tool.',
+            style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
+          ),
+          heading('Glasgow Coma Scale (${gcsRows.length})'),
+          if (gcsRows.isEmpty)
+            pw.Text('Not assessed.', style: const pw.TextStyle(fontSize: 10))
+          else ...[
+            table(
+              ['Time', 'Total', 'E / V / M', 'Severity'],
+              [
+                for (final g in gcsRows)
+                  [
+                    _dateTime(g.time),
+                    '${g.total} / ${Gcs.maxTotal}',
+                    g.breakdown,
+                    gcsSeverity(g),
+                  ],
+              ],
+            ),
+            if (latestGcs != null && latestGcs.isStaleAt(now))
+              pw.Padding(
+                padding: const pw.EdgeInsets.only(top: 3),
+                child: pw.Text(
+                  'The last assessment is older than '
+                  '${Gcs.validFor.inHours} h and is not used in the early '
+                  'warning score.',
+                  style: const pw.TextStyle(
+                    fontSize: 8.5,
+                    color: PdfColors.grey700,
+                  ),
+                ),
+              ),
+          ],
           heading('Statistics (last $rangeLabel, ${samples.length} readings)'),
           table([
             'Parameter',

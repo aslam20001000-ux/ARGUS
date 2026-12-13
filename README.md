@@ -8,9 +8,10 @@ Without a device configured, the app runs on built-in demo data, so every screen
 
 - **Live monitor:** heart rate, SpO₂, respiratory rate, temperature and an ECG waveform (12.5 / 25 / 50 mm/s sweep).
 - **Alarms:** high/low limits per vital, ECG lead-off and irregular rhythm, device-disconnected alarm. Includes sound, vibration, a 2-minute silence, and background notifications.
-- **Early warning score:** a simplified NEWS2-style score built from the four measured vitals (max 12). It is a visual aid, not a clinical tool.
+- **Early warning score:** a simplified NEWS2-style score built from the four measured vitals (max 12). When a GCS less than 4 hours old exists, it adds consciousness (GCS 15 = 0 points, below 15 = 3 points), so the max becomes 15. It is a visual aid, not a clinical tool.
+- **Glasgow Coma Scale:** a nurse or doctor enters the eye (E), verbal (V) and motor (M) responses. The app shows the total (3–15), the severity (mild / moderate / severe) and earlier assessments, which are saved per account.
 - **Bladder filling:** estimated from bio-impedance (prototype mapping: 40–180 Ω → 0–100 %).
-- **History:** trends over 15 min / 1 h / 6 h / 24 h, the alarm log, and a PDF report.
+- **History:** trends over 15 min / 1 h / 6 h / 24 h, the alarm log, and a PDF report (includes the early warning score and GCS assessments).
 - **Patient profile:** identity, body metrics with BMI, medical record and care team.
 - **Accounts:** Firebase email sign-in. Settings and alarm limits are saved per account.
 - **Display:** light and dark themes, English and Arabic (RTL). Layouts adapt to phone, tablet and desktop.
@@ -59,13 +60,14 @@ If no message arrives for 5 seconds, the connection counts as lost. The app then
 
 ```
 lib/
-  core/            app logic: vitals, alarms, device, settings, auth, EWS, PDF report
+  core/            app logic: vitals, alarms, device, settings, auth, EWS, GCS, PDF report
     widgets/       shared widgets (vital cards, waveform, sparkline, alarm banner)
   features/
     auth/          splash, login, sign-up, logout
     home/          home page and side menu
     monitor/       dashboard, alarms, history, trend charts
     bladder/       bladder filling
+    gcs/           Glasgow Coma Scale assessment
     profile/       patient profile
     settings/      settings
 test/              unit tests for the monitoring logic
@@ -77,4 +79,4 @@ test/              unit tests for the monitoring logic
 flutter test
 ```
 
-The tests cover missing readings, the bladder mapping, the early warning score, alarm-limit validation, temperature conversion, and alarm start, clear margin and logging.
+The tests cover missing readings, the bladder mapping, the early warning score (with and without GCS), the GCS score and severity, alarm-limit validation, temperature conversion, and alarm start, clear margin and logging.
